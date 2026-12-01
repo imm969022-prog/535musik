@@ -1,0 +1,2184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>535 of music — Новогодний музыкальный плеер</title>
+  <style>
+    :root {
+      --bg-main: #f4f8fc;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card-solid: #ffffff;
+      --border-light: rgba(180, 205, 230, 0.65);
+      --text-primary: #1a2639;
+      --text-secondary: #5a6d85;
+      --accent-red: #d93848;
+      --accent-green: #1f8a5b;
+      --accent-gold: #d99b26;
+      --accent-blue: #2b7de9;
+      --shadow-soft: 0 12px 32px rgba(28, 55, 90, 0.08);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top left, #ffffff 0%, #eef5fc 45%, #e3eef9 100%);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 130px;
+    }
+
+    /* Новогодний снегопад */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Новогодняя мигающая гирлянда */
+    .garland-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      width: 100%;
+      height: 36px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(244, 248, 252, 0.75));
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      padding: 0 12px;
+      overflow: hidden;
+    }
+
+    .garland-wire {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      right: 0;
+      height: 8px;
+      border-bottom: 2px solid #355245;
+      border-radius: 50%;
+    }
+
+    .bulb {
+      position: relative;
+      top: 8px;
+      width: 12px;
+      height: 18px;
+      border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+      animation: twinkle 1.6s infinite alternate ease-in-out;
+    }
+
+    .bulb::before {
+      content: '';
+      position: absolute;
+      top: -4px;
+      left: 3px;
+      width: 6px;
+      height: 5px;
+      background: #2c3e50;
+      border-radius: 2px;
+    }
+
+    .bulb:nth-child(4n+1) { background: #ff4d5e; box-shadow: 0 0 12px #ff4d5e; animation-delay: 0s; }
+    .bulb:nth-child(4n+2) { background: #ffbe2e; box-shadow: 0 0 12px #ffbe2e; animation-delay: 0.4s; }
+    .bulb:nth-child(4n+3) { background: #2ecc71; box-shadow: 0 0 12px #2ecc71; animation-delay: 0.8s; }
+    .bulb:nth-child(4n+4) { background: #38a3ff; box-shadow: 0 0 12px #38a3ff; animation-delay: 1.2s; }
+
+    @keyframes twinkle {
+      0% { opacity: 0.35; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Основной контейнер */
+    .app-wrapper {
+      position: relative;
+      z-index: 2;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 24px;
+    }
+
+    /* Шапка */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 18px 24px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-red), #ff7b54);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(217, 56, 72, 0.28);
+    }
+
+    .brand h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .brand p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .header-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .badge {
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      background: #edf4fc;
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+    }
+
+    .badge-pro {
+      background: linear-gradient(135deg, #fff5d6, #ffe399);
+      color: #8a5a00;
+      border-color: #f3c862;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-blue), #1d64c8);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(43, 125, 233, 0.25);
+    }
+
+    .btn-festive {
+      background: linear-gradient(135deg, var(--accent-red), #b82535);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(217, 56, 72, 0.25);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--accent-green), #166b46);
+      color: #fff;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f5b938, #d99316);
+      color: #2b1d00;
+    }
+
+    .btn-ghost {
+      background: #f0f5fb;
+      color: var(--text-primary);
+      border: 1px solid var(--border-light);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+
+    /* Сетка интерфейса */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Плейлисты */
+    .playlist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .playlist-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border-radius: var(--radius-md);
+      background: #f7faff;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .playlist-item:hover {
+      background: #eef5fd;
+    }
+
+    .playlist-item.active {
+      background: #e5f0ff;
+      border-color: var(--accent-blue);
+    }
+
+    .playlist-cover {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #d8e8fa, #f9d8de);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .playlist-cover img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .playlist-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .playlist-name {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .playlist-count {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Зона перетаскивания */
+    .drop-zone {
+      border: 2px dashed #93b8e0;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(235,245,255,0.85));
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.25s;
+      margin-bottom: 20px;
+    }
+
+    .drop-zone.dragover {
+      border-color: var(--accent-red);
+      background: #fff4f5;
+      transform: scale(1.01);
+    }
+
+    .drop-zone h3 {
+      font-size: 18px;
+      margin-bottom: 6px;
+    }
+
+    .drop-zone p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    /* Список треков */
+    .track-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .track-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: #ffffff;
+      border: 1px solid #e4edf7;
+      transition: 0.2s;
+    }
+
+    .track-row:hover {
+      border-color: #bdd4ee;
+      box-shadow: 0 4px 12px rgba(25, 55, 95, 0.05);
+    }
+
+    .track-row.playing {
+      border-color: var(--accent-green);
+      background: #f2fbf7;
+    }
+
+    .track-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .track-play-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent-blue);
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .track-row.playing .track-play-btn {
+      background: var(--accent-green);
+    }
+
+    .track-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .track-title {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .track-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .cache-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .cache-ok {
+      background: #e3f7ed;
+      color: #157347;
+    }
+
+    .cache-warn {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .track-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Текстовый редактор PRO */
+    .editor-section {
+      margin-top: 22px;
+      display: none;
+    }
+
+    .editor-section.visible {
+      display: block;
+    }
+
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px;
+      background: #f1f6fc;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+    }
+
+    .editor-toolbar button,
+    .editor-toolbar select,
+    .editor-toolbar input[type="color"] {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #cddbee;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .editor-area {
+      min-height: 240px;
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-top: none;
+      border-radius: 0 0 var(--radius-md) var(--radius-md);
+      padding: 20px;
+      outline: none;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    /* Нижний аудиоплеер */
+    .player-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-light);
+      box-shadow: 0 -8px 28px rgba(20, 45, 80, 0.08);
+      padding: 12px 24px;
+    }
+
+    .player-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 260px 1fr 200px;
+      gap: 18px;
+      align-items: center;
+    }
+
+    @media (max-width: 820px) {
+      .player-inner { grid-template-columns: 1fr; gap: 10px; }
+    }
+
+    .now-playing {
+      min-width: 0;
+    }
+
+    .now-title {
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .now-status {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .player-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-buttons {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .ctrl-btn {
+      border: none;
+      background: #edf4fc;
+      color: var(--text-primary);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .ctrl-btn-main {
+      width: 44px;
+      height: 44px;
+      background: var(--accent-red);
+      color: #fff;
+      font-size: 17px;
+      box-shadow: 0 4px 12px rgba(217, 56, 72, 0.3);
+    }
+
+    .seek-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .seek-row input[type="range"],
+    .volume-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent-red);
+      cursor: pointer;
+    }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    /* Модальные окна */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 28, 46, 0.45);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      width: 100%;
+      max-width: 440px;
+      box-shadow: 0 20px 50px rgba(15, 30, 55, 0.2);
+    }
+
+    .modal h3 {
+      margin-bottom: 12px;
+      font-size: 18px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-group input[type="text"],
+    .form-group input[type="file"],
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd9ea;
+      font-size: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    /* Уведомления */
+    .toast-box {
+      position: fixed;
+      top: 48px;
+      right: 20px;
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      background: #1a2639;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.18);
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Повторы и энергосбережение */
+    .ctrl-btn.active-rep {
+      background: var(--accent-green);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(31, 138, 91, 0.45);
+    }
+
+    .toast-box { z-index: 300; }
+
+    #idleOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(10, 20, 35, 0.93);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #fff;
+    }
+
+    #idleOverlay.open { display: flex; }
+
+    .idle-box h2 { font-size: 26px; margin-bottom: 12px; }
+    .idle-box p { font-size: 16px; opacity: 0.88; margin-bottom: 14px; }
+
+    .idle-pass-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    .idle-pass-row input {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #4b617e;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    .settings-row input[type="number"] {
+      width: 90px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd9ea;
+      font-size: 14px;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #proEditorContent, #proEditorContent * { visibility: visible; }
+      #proEditorContent {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        border: none;
+      }
+    }
+
+    /* Рекламный баннер 535 of Music */
+    .ad-banner {
+      position: fixed;
+      bottom: 122px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 70;
+      max-width: min(760px, calc(100vw - 32px));
+      padding: 12px 22px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f5b938, #d99316);
+      color: #2b1d00;
+      font-weight: 700;
+      font-size: 14px;
+      line-height: 1.45;
+      box-shadow: 0 8px 24px rgba(217, 147, 22, 0.35);
+      border: 1px solid #f3c862;
+      text-align: center;
+    }
+
+    .ad-banner.hidden { display: none; }
+
+    /* ================= АДАПТИВНОСТЬ ================= */
+
+    /* --- Планшеты и узкие экраны: до 1100px --- */
+    @media (max-width: 1100px) {
+      .main-grid { grid-template-columns: 280px 1fr; gap: 16px; }
+      .app-wrapper { padding: 16px 14px; }
+    }
+
+    /* --- Телефоны: до 820px --- */
+    @media (max-width: 820px) {
+      body { padding-bottom: 190px; }
+
+      header {
+        flex-direction: column;
+        text-align: center;
+        gap: 12px;
+        padding: 14px;
+      }
+
+      .brand {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .brand h1 { font-size: 19px; }
+      .header-stats { justify-content: center; }
+
+      .main-grid { grid-template-columns: 1fr; }
+
+      .player-inner {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        text-align: center;
+      }
+
+      .player-controls {
+        align-items: center;
+        gap: 8px;
+      }
+
+      .control-buttons { gap: 18px; }
+
+      .ctrl-btn {
+        width: 44px;
+        height: 44px;
+        font-size: 18px;
+      }
+
+      .ctrl-btn-main {
+        width: 56px;
+        height: 56px;
+        font-size: 22px;
+      }
+
+      .volume-block { width: 100%; justify-content: center; }
+      .seek-row { width: 100%; }
+      .seek-slider { width: 100%; }
+
+      .card { padding: 14px; }
+
+      .modal-content {
+        width: 92% !important;
+        max-width: 420px;
+        max-height: 86vh;
+        overflow-y: auto;
+        padding: 16px !important;
+      }
+
+      .editor-toolbar { flex-wrap: wrap; gap: 6px; }
+      .ad-banner { max-width: 92%; left: 4%; transform: none; }
+    }
+
+    /* --- Маленькие телефоны: до 480px --- */
+    @media (max-width: 480px) {
+      body { padding-bottom: 200px; }
+
+      .brand-logo { width: 40px; height: 40px; font-size: 15px; border-radius: 12px; }
+      .brand h1 { font-size: 16px; }
+      .brand p { font-size: 11px; }
+
+      .badge { padding: 6px 10px; font-size: 11px; }
+      .btn { padding: 9px 12px; font-size: 13px; }
+
+      .card { padding: 12px; border-radius: 14px; }
+      .section-title { font-size: 14px; }
+
+      .playlist-cover { width: 40px; height: 40px; }
+
+      .drop-zone { padding: 22px 12px !important; font-size: 14px; }
+
+      .ctrl-btn { width: 40px; height: 40px; }
+      .ctrl-btn-main { width: 52px; height: 52px; font-size: 20px; }
+
+      .now-title { font-size: 13px; }
+
+      .editor-toolbar .btn-sm { padding: 5px 7px; font-size: 11px; }
+
+      .ad-banner { font-size: 13px; padding: 10px 12px; max-width: 96%; left: 2%; }
+
+      .garland-bar { height: 28px; }
+      .bulb { width: 9px; height: 14px; top: 6px; }
+    }
+
+    /* --- Телефон в альбомной ориентации: плеер снова в строку --- */
+    @media (max-width: 960px) and (max-height: 500px) {
+      body { padding-bottom: 120px; }
+
+      .player-inner { grid-template-columns: 1fr auto auto; gap: 12px; text-align: left; }
+      .player-controls { flex-direction: row; }
+
+      .header-stats { gap: 8px; }
+      header { padding: 10px 14px; }
+    }
+
+    /* --- Широкие мониторы: от 1600px больше воздуха --- */
+    @media (min-width: 1600px) {
+      .app-wrapper { max-width: 1480px; padding: 28px 40px; }
+      .main-grid { grid-template-columns: 360px 1fr; gap: 28px; }
+      .card { padding: 26px; }
+      .ctrl-btn { width: 44px; height: 44px; font-size: 18px; }
+      .ctrl-btn-main { width: 56px; height: 56px; font-size: 23px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- Новогодняя гирлянда -->
+  <div class="garland-bar" id="garlandBar">
+    <div class="garland-wire"></div>
+  </div>
+
+  <div class="toast-box" id="toastBox"></div>
+
+  <div class="app-wrapper">
+    <header>
+      <div class="brand">
+        <div class="brand-logo">535</div>
+        <div>
+          <h1>535 of music 🎄</h1>
+          <p>Новогодний плеер с полным кэшем IndexedDB и плейлистами</p>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <span class="badge" id="cacheCounterBadge">Кэш: 0 / 900 000</span>
+        <span class="badge" id="tierBadge">Тариф: Standard (до 2 ГБ/трек)</span>
+        <button class="btn btn-ghost btn-sm" id="checkCacheBtn">💾 Проверить кэш</button>
+        <button class="btn btn-gold btn-sm" id="openProModalBtn">⭐ Активировать PRO</button>
+        <button class="btn btn-ghost btn-sm" id="openSettingsBtn">⚙️ Настройки</button>
+      </div>
+    </header>
+
+    <div class="main-grid">
+      <!-- Боковая панель плейлистов -->
+      <aside class="card">
+        <div class="section-title">
+          <span>🎁 Плейлисты (<span id="playlistLimitLabel">0/3</span>)</span>
+          <button class="btn btn-festive btn-sm" id="newPlaylistBtn">+ Создать</button>
+        </div>
+
+        <div class="playlist-item active" data-playlist="all" id="allTracksNav">
+          <div class="playlist-cover">❄️</div>
+          <div class="playlist-meta">
+            <div class="playlist-name">Вся музыка в кэше</div>
+            <div class="playlist-count" id="allTracksCount">0 треков</div>
+          </div>
+        </div>
+
+        <div class="playlist-list" id="playlistList"></div>
+      </aside>
+
+      <!-- Основная рабочая область -->
+      <main>
+        <div class="card">
+          <div class="drop-zone" id="dropZone">
+            <h3>🎅 Перетащите музыку сюда или нажмите для выбора</h3>
+            <p id="uploadLimitHint">Поддерживаются MP3, WAV, OGG, FLAC, M4A • До 2 ГБ на трек • Полное сохранение в кэш браузера</p>
+            <input type="file" id="fileInput" accept="audio/*" multiple hidden />
+          </div>
+
+          <div class="section-title">
+            <span id="currentViewTitle">❄️ Вся музыка в кэше</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-ghost btn-sm" id="deletePlaylistBtn" style="display:none; color:#c92a3e;">Удалить плейлист</button>
+            </div>
+          </div>
+
+          <div class="track-list" id="trackList">
+            <p style="color:var(--text-secondary); font-size:14px; text-align:center; padding:24px 0;">
+              Пока нет загруженных треков. Добавьте музыку выше — она сохранится в кэше!
+            </p>
+          </div>
+        </div>
+
+        <!-- Встроенный текстовый редактор (только PRO) -->
+        <section class="card editor-section" id="proEditorSection">
+          <div class="section-title">
+            <span>📝 Текстовый редактор 535 PRO (заметки и тексты песен)</span>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Печать</button>
+              <button class="btn btn-green btn-sm" id="downloadDocBtn">⬇️ Скачать .doc</button>
+            </div>
+          </div>
+
+          <div class="editor-toolbar">
+            <select id="fontFamilySelect" title="Шрифт">
+              <option value="Segoe UI">Segoe UI</option>
+              <option value="Arial">Arial</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Georgia">Georgia</option>
+              <option value="Courier New">Courier New</option>
+            </select>
+            <select id="fontSizeSelect" title="Размер">
+              <option value="3">Обычный</option>
+              <option value="1">Мелкий</option>
+              <option value="4">Средний</option>
+              <option value="5">Крупный</option>
+              <option value="6">Заголовок</option>
+            </select>
+            <button type="button" data-cmd="bold"><b>Ж</b></button>
+            <button type="button" data-cmd="italic"><i>К</i></button>
+            <button type="button" data-cmd="underline"><u>Ч</u></button>
+            <button type="button" data-cmd="strikeThrough"><s>S</s></button>
+            <button type="button" data-cmd="justifyLeft">⬅️</button>
+            <button type="button" data-cmd="justifyCenter">↔️</button>
+            <button type="button" data-cmd="justifyRight">➡️</button>
+            <button type="button" data-cmd="insertUnorderedList">• Список</button>
+            <button type="button" data-cmd="insertOrderedList">1. Список</button>
+            <input type="color" id="textColorPicker" value="#1a2639" title="Цвет текста" />
+          </div>
+
+          <div class="editor-area" id="proEditorContent" contenteditable="true">
+            С Новым годом! Здесь можно записывать тексты песен, заметки к плейлистам, распечатывать или скачивать документ.
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Нижний реальный аудиоплеер -->
+  <div class="player-bar">
+    <audio id="audioPlayer" preload="auto"></audio>
+    <div class="ad-banner hidden" id="adBanner">
+      <div id="adBannerText">Реклама</div>
+    </div>
+    <div class="player-inner">
+      <div class="now-playing">
+        <div class="now-title" id="nowPlayingTitle">Трек не выбран</div>
+        <div class="now-status" id="nowPlayingStatus">Готов к воспроизведению</div>
+      </div>
+
+      <div class="player-controls">
+        <div class="control-buttons">
+          <button class="ctrl-btn" id="prevBtn" title="Предыдущий">⏮️</button>
+          <button class="ctrl-btn ctrl-btn-main" id="playPauseBtn" title="Пуск / Пауза">▶️</button>
+          <button class="ctrl-btn" id="nextBtn" title="Следующий">⏭️</button>
+          <button class="ctrl-btn" id="repeatAllBtn" title="Повтор плейлиста (альбома)">🔁</button>
+          <button class="ctrl-btn" id="repeatOneBtn" title="Повтор одного трека">🔂</button>
+        </div>
+        <div class="seek-row">
+          <span id="currentTimeLabel">0:00</span>
+          <input type="range" id="seekSlider" min="0" max="100" value="0" step="0.1" />
+          <span id="durationLabel">0:00</span>
+        </div>
+      </div>
+
+      <div class="volume-row">
+        <span>🔊</span>
+        <input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.85" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно создания плейлиста -->
+  <div class="modal-backdrop" id="playlistModal">
+    <div class="modal">
+      <h3>🎄 Новый плейлист</h3>
+      <div class="form-group">
+        <label>Название плейлиста</label>
+        <input type="text" id="playlistNameInput" placeholder="Например: Новогодний вайб 2026" maxlength="60" />
+      </div>
+      <div class="form-group">
+        <label>Фото обложки (необязательно)</label>
+        <input type="file" id="playlistCoverInput" accept="image/*" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closePlaylistModalBtn">Отмена</button>
+        <button class="btn btn-festive" id="savePlaylistBtn">Создать</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно добавления трека в плейлист -->
+  <div class="modal-backdrop" id="addToPlaylistModal">
+    <div class="modal">
+      <h3>➕ Добавить трек в плейлист</h3>
+      <div class="form-group">
+        <label>Выберите плейлист</label>
+        <select id="targetPlaylistSelect"></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeAddToPlModalBtn">Отмена</button>
+        <button class="btn btn-primary" id="confirmAddToPlBtn">Добавить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно активации PRO -->
+  <div class="modal-backdrop" id="proModal">
+    <div class="modal">
+      <h3>⭐ Тариф PRO — 535 of music</h3>
+      <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px; line-height:1.5;">
+        • Размер одной песни до <b>5 ГБ</b> (вместо 2 ГБ)<br />
+        • До <b>30 плейлистов</b> (вместо 3)<br />
+        • Встроенный <b>текстовый редактор</b> с печатью и скачиванием<br />
+        • Полное сохранение в кэш работает на обоих тарифах<br />
+        • Повторы треков и режим энергосбережения — на обоих тарифах
+      </p>
+      <div class="form-group">
+        <label>Введите код активации (на пожизненно)</label>
+        <input type="text" id="proCodeInput" placeholder="Введите код..." />
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeProModalBtn">Закрыть</button>
+        <button class="btn btn-gold" id="activateProBtn">Активировать навсегда</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек (энергосбережение работает на Standard и PRO) -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>⚙️ Настройки — 535 of music</h3>
+      <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+        Режим энергосбережения работает на обоих тарифах: Standard и PRO.<br />
+        Если музыка играет, а вы ничего не трогаете на этом экране заданное время — плеер поставит музыку на паузу и покажет экран ожидания.
+      </p>
+      <div class="settings-row">
+        <span>🌙 Режим энергосбережения</span>
+        <input type="checkbox" id="energyEnabledInput" checked />
+      </div>
+      <div class="settings-row">
+        <span>Минут бездействия до срабатывания</span>
+        <input type="number" id="energyMinutesInput" min="1" max="600" value="30" />
+      </div>
+      <div class="form-group" style="margin-top:14px;">
+        <label>Пароль на вход (разблокировка экрана ожидания) — <span id="energyPasswordState"></span></label>
+        <input type="password" id="energyPasswordInput" placeholder="Пароль (необязательно)" />
+      </div>
+      <div class="modal-actions" style="justify-content:flex-start; gap:8px;">
+        <button class="btn btn-primary btn-sm" id="setEnergyPasswordBtn">Установить пароль</button>
+        <button class="btn btn-ghost btn-sm" id="removeEnergyPasswordBtn">Снять пароль</button>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="closeSettingsBtn">Закрыть</button>
+        <button class="btn btn-festive" id="saveSettingsBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран энергосбережения -->
+  <div id="idleOverlay">
+    <div class="idle-box">
+      <h2>🌙 Энергосбережение</h2>
+      <p>Нажмите любую клавишу или мышь чтобы продолжить</p>
+      <div class="idle-pass-row" id="idlePassWrap" style="display:none;">
+        <input type="password" id="idlePassInput" placeholder="Введите пароль" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ======================== 1. ГИРЛЯНДА И СНЕГ ======================== */
+    (function initFestiveEffects() {
+      const bar = document.getElementById('garlandBar');
+      const count = Math.floor(window.innerWidth / 38);
+      for (let i = 0; i < count; i++) {
+        const bulb = document.createElement('div');
+        bulb.className = 'bulb';
+        bar.appendChild(bulb);
+      }
+
+      const canvas = document.getElementById('snowCanvas');
+      const ctx = canvas.getContext('2d');
+      let width = canvas.width = window.innerWidth;
+      let height = canvas.height = window.innerHeight;
+      window.addEventListener('resize', () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+      });
+
+      const flakes = Array.from({ length: 55 }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 3 + 1.2,
+        d: Math.random() * 1 + 0.4
+      }));
+
+      function drawSnow() {
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.beginPath();
+        for (const f of flakes) {
+          ctx.moveTo(f.x, f.y);
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+        for (const f of flakes) {
+          f.y += f.d;
+          f.x += Math.sin(f.y * 0.01) * 0.4;
+          if (f.y > height) {
+            f.y = -5;
+            f.x = Math.random() * width;
+          }
+        }
+        requestAnimationFrame(drawSnow);
+      }
+      drawSnow();
+    })();
+
+    /* ======================== 2. СОСТОЯНИЕ И INDEXEDDB ======================== */
+    const MAX_GLOBAL_TRACKS = 900000;
+    const MAX_TRACKS_PER_PLAYLIST = 1000;
+    const PRO_CODE = '1535';
+    const DB_NAME = '535_of_music_db';
+    const STORE_NAME = 'tracks_cache';
+
+    let db = null;
+    const liveObjectUrls = new Map(); // trackId -> blobUrl
+
+    let state = {
+      isPro: localStorage.getItem('535_is_pro') === 'true',
+      tracks: JSON.parse(localStorage.getItem('535_tracks_meta') || '[]'),
+      playlists: JSON.parse(localStorage.getItem('535_playlists') || '[]'),
+      activePlaylistId: 'all',
+      currentTrackId: null,
+      pendingTrackIdForPlaylist: null,
+      repeatMode: localStorage.getItem('535_repeat_mode') || 'off'
+    };
+
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    /* ================= РЕКЛАМНАЯ СИСТЕМА 535 of MUSIC ================= */
+    const AD_CHANCE = 0.4;      // шанс 40%
+    const AD_COUNTDOWN = 5;     // обратный отсчёт перед рекламой, сек
+
+    const AD_POOL = [
+      'Вы используете бесплатный план. Перейдите на про, чтобы убрать такую рекламу!',
+      'КодИндекс — текстовый редактор без лимитов. Бесплатный редактор лучше Ворда!',
+      '535KRING — защищённый архиватор для файлов, которые не должен читать никто посторонний. Пять режимов шифрования: от простого XOR до AES-256-GCM с защитой от подмены. Галочка «Скрыть от ИИ полностью» превращает контейнер в сплошной шум — ни одного читаемого байта, даже имя программы исчезает. Пароль не хранится в архиве: только хеш PBKDF2, сам пароль подмешивается в ключ. Без пароля не расшифровать даже с Pro-ключом. Старые архивы открываются как раньше. Файл с расширением .kring работает прямо в редакторе на Ultra. Файл улетел в мессенджер — посторонний увидит лишь шум. Онлайн-версия в браузере, ставить ничего не нужно. Хотите не видеть такой рекламы — покупайте Pro в 535 of Music!',
+      'Рутуб — смотрите видео по-своему! Миллионы роликов, любимые каналы и свежие подборки каждый день. Смотрите бесплатно, без регистрации и ограничений. Рутуб — видео, которое всегда с вами!'
+    ];
+
+    const adState = { active: false, midPoint: null, noMidUntil: 0, lastTrigger: '' };
+    const NO_MID_AD_MS = 60000; // гарантированная минута без рекламы посреди музыки после рекламной паузы
+
+    function isAdActive() {
+      return adState.active;
+    }
+
+    function tryAd(triggerLabel, afterAction) {
+      if (state.isPro) { if (afterAction) afterAction(); return; }
+      if (Math.random() >= AD_CHANCE) { if (afterAction) afterAction(); return; }
+
+      const adText = AD_POOL[Math.floor(Math.random() * AD_POOL.length)];
+      adState.active = true;
+      adState.lastTrigger = triggerLabel || '';
+      adState.midPoint = null;
+
+      try { audioPlayer.pause(); } catch (e) {}
+
+      const banner = document.getElementById('adBanner');
+      const textEl = document.getElementById('adBannerText');
+      banner.classList.remove('hidden');
+
+      let left = AD_COUNTDOWN;
+      textEl.textContent = 'Реклама через ' + left + '...';
+
+      const timer = setInterval(() => {
+        left--;
+        if (left > 0) {
+          textEl.textContent = 'Реклама через ' + left + '...';
+          return;
+        }
+        clearInterval(timer);
+        textEl.textContent = '🔊 ' + adText;
+        speakAd(adText, () => endAd(afterAction));
+      }, 1000);
+    }
+
+    function speakAd(text, onDone) {
+      const synth = window.speechSynthesis;
+      if (!synth) { if (onDone) onDone(); return; }
+
+      const utter = new SpeechSynthesisUtterance(text);
+      const voices = synth.getVoices();
+      const ruVoices = voices.filter((v) => /^ru/i.test(v.lang));
+      const maleVoice = ruVoices.find((v) => /pavel|dmitri|dmitry|artem|artyom|maxim|maksim|alexander|aleksandr|yuri|yuriy/i.test(v.name)) || null;
+      const voice = maleVoice || ruVoices[0] || null;
+      if (voice) utter.voice = voice;
+      utter.lang = 'ru-RU';
+      utter.pitch = maleVoice ? 0.65 : 0.5;
+      utter.rate = 1.0;
+
+      let done = false;
+      const finish = () => { if (!done) { done = true; if (onDone) onDone(); } };
+      utter.onend = finish;
+      utter.onerror = finish;
+
+      synth.cancel();
+      synth.speak(utter);
+    }
+
+    function endAd(afterAction) {
+      const banner = document.getElementById('adBanner');
+      banner.classList.add('hidden');
+      adState.active = false;
+      if (adState.lastTrigger === 'Случайный момент') {
+        adState.noMidUntil = Date.now() + NO_MID_AD_MS;
+      }
+      if (afterAction) afterAction();
+    }
+    /* ================== КОНЕЦ РЕКЛАМНОЙ СИСТЕМЫ ================== */
+
+    function openDatabase() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains(STORE_NAME)) {
+            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => {
+          db = e.target.result;
+          resolve(db);
+        };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function saveTrackBlobToCache(id, fileBlob, name, type) {
+      return new Promise((resolve, reject) => {
+        if (!db) return reject(new Error('IndexedDB не инициализирована'));
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.put({ id, blob: fileBlob, name, type, savedAt: Date.now() });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function getTrackBlobFromCache(id) {
+      return new Promise((resolve, reject) => {
+        if (!db) return resolve(null);
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const store = tx.objectStore(STORE_NAME);
+        const req = store.get(id);
+        req.onsuccess = () => resolve(req.result ? req.result.blob : null);
+        req.onerror = () => resolve(null);
+      });
+    }
+
+    function deleteTrackBlobFromCache(id) {
+      return new Promise((resolve) => {
+        if (!db) return resolve();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+
+    function getAllCachedRecords() {
+      return new Promise((resolve) => {
+        if (!db) return resolve([]);
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => resolve([]);
+      });
+    }
+
+    function persistMeta() {
+      localStorage.setItem('535_tracks_meta', JSON.stringify(state.tracks));
+      localStorage.setItem('535_playlists', JSON.stringify(state.playlists));
+      localStorage.setItem('535_is_pro', state.isPro ? 'true' : 'false');
+      localStorage.setItem('535_repeat_mode', state.repeatMode || 'off');
+    }
+
+    /* ======================== 3. ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ======================== */
+    function formatBytes(bytes) {
+      if (!bytes) return '0 МБ';
+      const gb = bytes / (1024 ** 3);
+      if (gb >= 1) return gb.toFixed(2) + ' ГБ';
+      return (bytes / (1024 ** 2)).toFixed(1) + ' МБ';
+    }
+
+    function formatTime(sec) {
+      if (!isFinite(sec) || sec < 0) return '0:00';
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    function updateTierUI() {
+      const tierBadge = document.getElementById('tierBadge');
+      const uploadHint = document.getElementById('uploadLimitHint');
+      const editorSection = document.getElementById('proEditorSection');
+      const proBtn = document.getElementById('openProModalBtn');
+
+      if (state.isPro) {
+        tierBadge.textContent = 'Тариф: PRO Навсегда (до 5 ГБ/трек)';
+        tierBadge.classList.add('badge-pro');
+        uploadHint.textContent = 'PRO активен • До 5 ГБ на трек • До 30 плейлистов • Полное сохранение в кэш браузера';
+        editorSection.classList.add('visible');
+        proBtn.textContent = '⭐ PRO Активен';
+      } else {
+        tierBadge.textContent = 'Тариф: Standard (до 2 ГБ/трек)';
+        tierBadge.classList.remove('badge-pro');
+        uploadHint.textContent = 'Standard • До 2 ГБ на трек • До 3 плейлистов • Полное сохранение в кэш браузера';
+        editorSection.classList.remove('visible');
+        proBtn.textContent = '⭐ Активировать PRO';
+      }
+
+      const maxPl = state.isPro ? 30 : 3;
+      document.getElementById('playlistLimitLabel').textContent = `${state.playlists.length}/${maxPl}`;
+      document.getElementById('cacheCounterBadge').textContent = `Кэш: ${state.tracks.length} / ${MAX_GLOBAL_TRACKS.toLocaleString('ru-RU')}`;
+      document.getElementById('allTracksCount').textContent = `${state.tracks.length} треков`;
+    }
+
+    function renderPlaylists() {
+      const container = document.getElementById('playlistList');
+      container.innerHTML = '';
+
+      document.getElementById('allTracksNav').classList.toggle('active', state.activePlaylistId === 'all');
+
+      state.playlists.forEach((pl) => {
+        const item = document.createElement('div');
+        item.className = 'playlist-item' + (state.activePlaylistId === pl.id ? ' active' : '');
+        item.onclick = () => {
+          state.activePlaylistId = pl.id;
+          renderAll();
+        };
+
+        const coverHtml = pl.cover
+          ? `<img src="${pl.cover}" alt="cover" />`
+          : '🎄';
+
+        item.innerHTML = `
+          <div class="playlist-cover">${coverHtml}</div>
+          <div class="playlist-meta">
+            <div class="playlist-name">${escapeHtml(pl.name)}</div>
+            <div class="playlist-count">${pl.trackIds.length} / ${MAX_TRACKS_PER_PLAYLIST} треков</div>
+          </div>
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    function getVisibleTracks() {
+      if (state.activePlaylistId === 'all') {
+        return state.tracks;
+      }
+      const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+      if (!pl) return state.tracks;
+      return pl.trackIds
+        .map((id) => state.tracks.find((t) => t.id === id))
+        .filter(Boolean);
+    }
+
+    function renderTracks() {
+      const list = document.getElementById('trackList');
+      const titleEl = document.getElementById('currentViewTitle');
+      const delPlBtn = document.getElementById('deletePlaylistBtn');
+
+      if (state.activePlaylistId === 'all') {
+        titleEl.textContent = '❄️ Вся музыка в кэше';
+        delPlBtn.style.display = 'none';
+      } else {
+        const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+        titleEl.textContent = pl ? `🎄 Плейлист: ${pl.name}` : '❄️ Вся музыка';
+        delPlBtn.style.display = pl ? 'inline-flex' : 'none';
+      }
+
+      const visibleTracks = getVisibleTracks();
+      if (!visibleTracks.length) {
+        list.innerHTML = `<p style="color:var(--text-secondary); font-size:14px; text-align:center; padding:24px 0;">
+          В этом списке пока пусто. Загрузите аудиофайлы или добавьте их из общего списка!
+        </p>`;
+        return;
+      }
+
+      list.innerHTML = '';
+      visibleTracks.forEach((track) => {
+        const isCurrent = state.currentTrackId === track.id;
+        const isPlaying = isCurrent && !audioPlayer.paused;
+
+        const row = document.createElement('div');
+        row.className = 'track-row' + (isCurrent ? ' playing' : '');
+
+        const cacheStatusHtml = track.inCache
+          ? `<span class="cache-pill cache-ok">✓ В кэше IndexedDB</span>`
+          : `<span class="cache-pill cache-warn">⏳ Сохранение...</span>`;
+
+        row.innerHTML = `
+          <div class="track-main">
+            <button class="track-play-btn" title="Воспроизвести">${isPlaying ? '⏸' : '▶'}</button>
+            <div class="track-info">
+              <div class="track-title">${escapeHtml(track.name)}</div>
+              <div class="track-sub">
+                <span>${formatBytes(track.size)}</span>
+                ${cacheStatusHtml}
+              </div>
+            </div>
+          </div>
+          <div class="track-actions">
+            <button class="btn btn-ghost btn-sm add-pl-btn" title="В плейлист">+ Плейлист</button>
+            <button class="btn btn-green btn-sm dl-btn" title="Скачать файл">⬇️ Скачать</button>
+            <button class="btn btn-ghost btn-sm del-btn" style="color:#c92a3e;" title="Удалить">✕</button>
+          </div>
+        `;
+
+        row.querySelector('.track-play-btn').onclick = () => togglePlayTrack(track.id);
+        row.querySelector('.add-pl-btn').onclick = () => openAddToPlaylistModal(track.id);
+        row.querySelector('.dl-btn').onclick = () => downloadTrack(track);
+        row.querySelector('.del-btn').onclick = () => removeTrack(track.id);
+
+        list.appendChild(row);
+      });
+    }
+
+    function renderAll() {
+      updateTierUI();
+      renderPlaylists();
+      renderTracks();
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    /* ======================== 4. ЗАГРУЗКА И КЭШИРОВАНИЕ ======================== */
+    async function handleFilesUpload(fileList) {
+      const files = Array.from(fileList);
+      if (!files.length) return;
+
+      const maxFileSize = (state.isPro ? 5 : 2) * (1024 ** 3);
+
+      for (const file of files) {
+        if (state.tracks.length >= MAX_GLOBAL_TRACKS) {
+          showToast('Достигнут общий лимит кэша (900 000 треков)!');
+          break;
+        }
+        if (file.size > maxFileSize) {
+          showToast(`Файл «${file.name}» превышает лимит ${state.isPro ? '5 ГБ' : '2 ГБ'}`);
+          continue;
+        }
+
+        const id = 'trk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+        const objectUrl = URL.createObjectURL(file);
+        liveObjectUrls.set(id, objectUrl);
+
+        const trackMeta = {
+          id,
+          name: file.name,
+          size: file.size,
+          type: file.type || 'audio/mpeg',
+          inCache: false
+        };
+
+        state.tracks.unshift(trackMeta);
+
+        // Если открыт конкретный плейлист — сразу добавляем туда
+        if (state.activePlaylistId !== 'all') {
+          const pl = state.playlists.find((p) => p.id === state.activePlaylistId);
+          if (pl && pl.trackIds.length < MAX_TRACKS_PER_PLAYLIST) {
+            pl.trackIds.unshift(id);
+          }
+        }
+
+        persistMeta();
+        renderAll();
+
+        // Реальное сохранение бинарного файла в IndexedDB (работает и на бесплатном, и на PRO)
+        try {
+          await saveTrackBlobToCache(id, file, file.name, trackMeta.type);
+          trackMeta.inCache = true;
+          persistMeta();
+          renderTracks();
+          showToast(`Сохранено в кэш: ${file.name}`);
+        } catch (err) {
+          console.error('Ошибка записи в IndexedDB:', err);
+          showToast(`Не удалось записать в кэш браузера: ${file.name}`);
+        }
+      }
+    }
+
+    async function hydrateUrlsFromCache() {
+      let restoredCount = 0;
+      for (const track of state.tracks) {
+        const blob = await getTrackBlobFromCache(track.id);
+        if (blob) {
+          const url = URL.createObjectURL(blob);
+          liveObjectUrls.set(track.id, url);
+          track.inCache = true;
+          restoredCount++;
+        } else {
+          track.inCache = false;
+        }
+      }
+      persistMeta();
+      renderAll();
+      if (restoredCount > 0) {
+        showToast(`Восстановлено из кэша браузера: ${restoredCount} трек(ов)`);
+      }
+    }
+
+    /* ======================== 5. РЕАЛЬНЫЙ АУДИОПЛЕЕР ======================== */
+    const audioPlayer = document.getElementById('audioPlayer');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const seekSlider = document.getElementById('seekSlider');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const currentTimeLabel = document.getElementById('currentTimeLabel');
+    const durationLabel = document.getElementById('durationLabel');
+    const nowPlayingTitle = document.getElementById('nowPlayingTitle');
+    const nowPlayingStatus = document.getElementById('nowPlayingStatus');
+
+    audioPlayer.volume = parseFloat(volumeSlider.value);
+
+    async function ensureTrackUrl(trackId) {
+      if (liveObjectUrls.has(trackId)) {
+        return liveObjectUrls.get(trackId);
+      }
+      const blob = await getTrackBlobFromCache(trackId);
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        liveObjectUrls.set(trackId, url);
+        return url;
+      }
+      return null;
+    }
+
+    async function playTrackById(trackId) {
+      const track = state.tracks.find((t) => t.id === trackId);
+      if (!track) return;
+
+      const url = await ensureTrackUrl(trackId);
+      if (!url) {
+        showToast('Аудиофайл не найден в кэше. Загрузите его заново.');
+        return;
+      }
+
+      state.currentTrackId = trackId;
+      adState.midPoint = null;
+      nowPlayingTitle.textContent = track.name;
+      nowPlayingStatus.textContent = 'Загрузка аудиопотока...';
+
+      audioPlayer.src = url;
+      audioPlayer.load();
+
+      try {
+        await audioPlayer.play();
+        nowPlayingStatus.textContent = 'Воспроизводится из кэша';
+        playPauseBtn.textContent = '⏸️';
+      } catch (err) {
+        console.error('Ошибка воспроизведения:', err);
+        nowPlayingStatus.textContent = 'Нажмите ▶️ для запуска';
+        playPauseBtn.textContent = '▶️';
+      }
+      renderTracks();
+    }
+
+    async function togglePlayTrack(trackId) {
+      if (isAdActive()) {
+        showToast('Идёт реклама — дождитесь её конца');
+        return;
+      }
+      if (state.currentTrackId === trackId) {
+        if (audioPlayer.paused) {
+          tryAd('Пуск', () => audioPlayer.play());
+        } else {
+          tryAd('Пауза', () => {});
+        }
+        renderTracks();
+      } else {
+        tryAd('Переключение', () => playTrackById(trackId));
+      }
+    }
+
+    playPauseBtn.onclick = async () => {
+      if (isAdActive()) {
+        showToast('Идёт реклама — дождитесь её конца');
+        return;
+      }
+      if (!state.currentTrackId) {
+        const list = getVisibleTracks();
+        if (list.length) tryAd('Пуск', () => playTrackById(list[0].id));
+        return;
+      }
+      if (audioPlayer.paused) {
+        tryAd('Пуск', () => audioPlayer.play());
+      } else {
+        tryAd('Пауза', () => {});
+      }
+    };
+
+    function switchTrack(dir) {
+      const list = getVisibleTracks();
+      if (!list.length) return;
+      const idx = list.findIndex((t) => t.id === state.currentTrackId);
+      let nextIdx;
+      if (dir === 'prev') {
+        nextIdx = idx <= 0 ? list.length - 1 : idx - 1;
+      } else {
+        nextIdx = idx < 0 || idx >= list.length - 1 ? 0 : idx + 1;
+      }
+      playTrackById(list[nextIdx].id);
+    }
+
+    document.getElementById('prevBtn').onclick = () => {
+      if (isAdActive()) {
+        showToast('Идёт реклама — дождитесь её конца');
+        return;
+      }
+      tryAd('Переключение', () => switchTrack('prev'));
+    };
+
+    document.getElementById('nextBtn').onclick = () => {
+      if (isAdActive()) {
+        showToast('Идёт реклама — дождитесь её конца');
+        return;
+      }
+      tryAd('Переключение', () => switchTrack('next'));
+    };
+
+    audioPlayer.addEventListener('play', () => {
+      playPauseBtn.textContent = '⏸️';
+      nowPlayingStatus.textContent = 'Воспроизводится';
+      renderTracks();
+    });
+
+    audioPlayer.addEventListener('pause', () => {
+      playPauseBtn.textContent = '▶️';
+      nowPlayingStatus.textContent = 'Пауза';
+      renderTracks();
+    });
+
+    audioPlayer.addEventListener('loadedmetadata', () => {
+      durationLabel.textContent = formatTime(audioPlayer.duration);
+    });
+
+    audioPlayer.addEventListener('timeupdate', () => {
+      currentTimeLabel.textContent = formatTime(audioPlayer.currentTime);
+      if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+        seekSlider.value = (audioPlayer.currentTime / audioPlayer.duration) * 100;
+      }
+      // Случайная реклама посреди прослушивания: точка выбирается раз на трек
+      if (!state.isPro && !isAdActive() && Date.now() >= adState.noMidUntil && isFinite(audioPlayer.duration) && audioPlayer.duration > 15) {
+        if (adState.midPoint === null) {
+          adState.midPoint = (0.2 + Math.random() * 0.55) * audioPlayer.duration;
+        }
+        if (audioPlayer.currentTime >= adState.midPoint) {
+          adState.midPoint = null;
+          tryAd('Случайный момент', () => audioPlayer.play());
+        }
+      }
+    });
+
+    audioPlayer.addEventListener('ended', () => {
+      if (isAdActive()) return;
+      if (state.repeatMode === 'one') {
+        tryAd('Конец трека', () => {
+          audioPlayer.currentTime = 0;
+          audioPlayer.play();
+        });
+        return;
+      }
+      // Без повторов: музыка просто идёт по списку, в конце списка — стоп
+      const list = getVisibleTracks();
+      const idx = list.findIndex((t) => t.id === state.currentTrackId);
+      const atEnd = idx >= 0 && idx >= list.length - 1;
+      if (state.repeatMode === 'all' || !atEnd) {
+        tryAd('Конец трека', () => switchTrack('next'));
+      } else {
+        nowPlayingStatus.textContent = 'Список закончился';
+      }
+    });
+
+    audioPlayer.addEventListener('error', () => {
+      nowPlayingStatus.textContent = 'Ошибка формата аудио';
+      showToast('Браузер не смог декодировать этот аудиофайл');
+    });
+
+    seekSlider.addEventListener('input', () => {
+      if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+        audioPlayer.currentTime = (seekSlider.value / 100) * audioPlayer.duration;
+      }
+    });
+
+    seekSlider.addEventListener('change', () => {
+      if (isAdActive()) return;
+      tryAd('Перемотка', () => {});
+    });
+
+    volumeSlider.addEventListener('input', () => {
+      audioPlayer.volume = parseFloat(volumeSlider.value);
+    });
+
+    async function downloadTrack(track) {
+      const url = await ensureTrackUrl(track.id);
+      if (!url) {
+        showToast('Файл недоступен для скачивания');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = track.name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    async function removeTrack(trackId) {
+      if (state.currentTrackId === trackId) {
+        audioPlayer.pause();
+        audioPlayer.removeAttribute('src');
+        state.currentTrackId = null;
+        nowPlayingTitle.textContent = 'Трек не выбран';
+        nowPlayingStatus.textContent = 'Готов к воспроизведению';
+      }
+      if (liveObjectUrls.has(trackId)) {
+        URL.revokeObjectURL(liveObjectUrls.get(trackId));
+        liveObjectUrls.delete(trackId);
+      }
+      await deleteTrackBlobFromCache(trackId);
+      state.tracks = state.tracks.filter((t) => t.id !== trackId);
+      state.playlists.forEach((pl) => {
+        pl.trackIds = pl.trackIds.filter((id) => id !== trackId);
+      });
+      persistMeta();
+      renderAll();
+      showToast('Трек удалён из кэша');
+    }
+
+    /* ======================== 6. ПЛЕЙЛИСТЫ, ПРО И РЕДАКТОР ======================== */
+    document.getElementById('allTracksNav').onclick = () => {
+      state.activePlaylistId = 'all';
+      renderAll();
+    };
+
+    const playlistModal = document.getElementById('playlistModal');
+    document.getElementById('newPlaylistBtn').onclick = () => {
+      const maxPl = state.isPro ? 30 : 3;
+      if (state.playlists.length >= maxPl) {
+        showToast(`Лимит плейлистов (${maxPl}) достигнут! Активируйте PRO для расширения до 30.`);
+        return;
+      }
+      document.getElementById('playlistNameInput').value = '';
+      document.getElementById('playlistCoverInput').value = '';
+      playlistModal.classList.add('open');
+    };
+
+    document.getElementById('closePlaylistModalBtn').onclick = () => playlistModal.classList.remove('open');
+
+    document.getElementById('savePlaylistBtn').onclick = () => {
+      const name = document.getElementById('playlistNameInput').value.trim();
+      if (!name) {
+        showToast('Введите название плейлиста');
+        return;
+      }
+      const coverFile = document.getElementById('playlistCoverInput').files[0];
+
+      const finalizePlaylist = (coverDataUrl) => {
+        const newPl = {
+          id: 'pl_' + Date.now(),
+          name,
+          cover: coverDataUrl || '',
+          trackIds: []
+        };
+        state.playlists.push(newPl);
+        state.activePlaylistId = newPl.id;
+        persistMeta();
+        renderAll();
+        playlistModal.classList.remove('open');
+        showToast(`Плейлист «${name}» создан`);
+      };
+
+      if (coverFile) {
+        const reader = new FileReader();
+        reader.onload = (e) => finalizePlaylist(e.target.result);
+        reader.readAsDataURL(coverFile);
+      } else {
+        finalizePlaylist('');
+      }
+    };
+
+    document.getElementById('deletePlaylistBtn').onclick = () => {
+      if (state.activePlaylistId === 'all') return;
+      state.playlists = state.playlists.filter((p) => p.id !== state.activePlaylistId);
+      state.activePlaylistId = 'all';
+      persistMeta();
+      renderAll();
+      showToast('Плейлист удалён (треки остались в общем кэше)');
+    };
+
+    const addToPlModal = document.getElementById('addToPlaylistModal');
+    function openAddToPlaylistModal(trackId) {
+      if (!state.playlists.length) {
+        showToast('Сначала создайте хотя бы один плейлист');
+        return;
+      }
+      state.pendingTrackIdForPlaylist = trackId;
+      const select = document.getElementById('targetPlaylistSelect');
+      select.innerHTML = state.playlists
+        .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${p.trackIds.length}/${MAX_TRACKS_PER_PLAYLIST})</option>`)
+        .join('');
+      addToPlModal.classList.add('open');
+    }
+
+    document.getElementById('closeAddToPlModalBtn').onclick = () => addToPlModal.classList.remove('open');
+    document.getElementById('confirmAddToPlBtn').onclick = () => {
+      const plId = document.getElementById('targetPlaylistSelect').value;
+      const pl = state.playlists.find((p) => p.id === plId);
+      if (pl && state.pendingTrackIdForPlaylist) {
+        if (pl.trackIds.length >= MAX_TRACKS_PER_PLAYLIST) {
+          showToast('В плейлисте уже 1000 треков!');
+        } else if (!pl.trackIds.includes(state.pendingTrackIdForPlaylist)) {
+          pl.trackIds.push(state.pendingTrackIdForPlaylist);
+          persistMeta();
+          renderAll();
+          showToast(`Добавлено в «${pl.name}»`);
+        } else {
+          showToast('Этот трек уже есть в выбранном плейлисте');
+        }
+      }
+      addToPlModal.classList.remove('open');
+    };
+
+    // Модальное окно PRO
+    const proModal = document.getElementById('proModal');
+    document.getElementById('openProModalBtn').onclick = () => proModal.classList.add('open');
+    document.getElementById('closeProModalBtn').onclick = () => proModal.classList.remove('open');
+    document.getElementById('activateProBtn').onclick = () => {
+      const code = document.getElementById('proCodeInput').value.trim();
+      if (code === PRO_CODE) {
+        state.isPro = true;
+        persistMeta();
+        renderAll();
+        proModal.classList.remove('open');
+        showToast('🎉 Тариф PRO активирован навсегда!');
+      } else {
+        showToast('Неверный код активации');
+      }
+    };
+
+    // Проверка реального кэша IndexedDB
+    document.getElementById('checkCacheBtn').onclick = async () => {
+      const records = await getAllCachedRecords();
+      const totalBytes = records.reduce((acc, r) => acc + (r.blob ? r.blob.size : 0), 0);
+      showToast(`В IndexedDB реально записано: ${records.length} файл(ов), объём ${formatBytes(totalBytes)}`);
+    };
+
+    // Текстовый редактор PRO
+    const editorContent = document.getElementById('proEditorContent');
+    const savedDoc = localStorage.getItem('535_pro_editor_html');
+    if (savedDoc) editorContent.innerHTML = savedDoc;
+    editorContent.addEventListener('input', () => {
+      localStorage.setItem('535_pro_editor_html', editorContent.innerHTML);
+    });
+
+    document.querySelectorAll('.editor-toolbar button[data-cmd]').forEach((btn) => {
+      btn.onclick = () => {
+        document.execCommand(btn.dataset.cmd, false, null);
+        editorContent.focus();
+      };
+    });
+
+    document.getElementById('fontFamilySelect').onchange = (e) => {
+      document.execCommand('fontName', false, e.target.value);
+    };
+
+    document.getElementById('fontSizeSelect').onchange = (e) => {
+      document.execCommand('fontSize', false, e.target.value);
+    };
+
+    document.getElementById('textColorPicker').oninput = (e) => {
+      document.execCommand('foreColor', false, e.target.value);
+    };
+
+    document.getElementById('downloadDocBtn').onclick = () => {
+      const html = `<html><head><meta charset="utf-8"></head><body>${editorContent.innerHTML}</body></html>`;
+      const blob = new Blob([html], { type: 'application/msword' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '535_of_music_document.doc';
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
+    /* ======================== 6.5 ПОВТОР И ЭНЕРГОСБЕРЕЖЕНИЕ ======================== */
+    const repeatAllBtn = document.getElementById('repeatAllBtn');
+    const repeatOneBtn = document.getElementById('repeatOneBtn');
+
+    function updateRepeatButtons() {
+      repeatAllBtn.classList.toggle('active-rep', state.repeatMode === 'all');
+      repeatOneBtn.classList.toggle('active-rep', state.repeatMode === 'one');
+    }
+
+    repeatAllBtn.onclick = () => {
+      state.repeatMode = state.repeatMode === 'all' ? 'off' : 'all';
+      persistMeta();
+      updateRepeatButtons();
+      showToast(state.repeatMode === 'all' ? '🔁 Повтор плейлиста включён' : 'Повтор выключен');
+    };
+
+    repeatOneBtn.onclick = () => {
+      state.repeatMode = state.repeatMode === 'one' ? 'off' : 'one';
+      persistMeta();
+      updateRepeatButtons();
+      showToast(state.repeatMode === 'one' ? '🔂 Пов одного трека включён' : 'Повтор выключен');
+    };
+
+    updateRepeatButtons();
+
+    // --- Энергосбережение (на обоих тарифах) ---
+    let energySettings = {
+      enabled: (localStorage.getItem('535_energy_enabled') || 'true') === 'true',
+      minutes: parseInt(localStorage.getItem('535_energy_minutes') || '30', 10) || 30,
+      password: localStorage.getItem('535_energy_password') || ''
+    };
+
+    let lastActivityTs = Date.now();
+    let idleTriggered = false;
+    let wasPlayingBeforeIdle = false;
+
+    const idleOverlay = document.getElementById('idleOverlay');
+    const idlePassWrap = document.getElementById('idlePassWrap');
+    const idlePassInput = document.getElementById('idlePassInput');
+
+    function registerUserActivity() {
+      if (idleTriggered) {
+        if (energySettings.password) {
+          idlePassWrap.style.display = 'flex';
+          if (document.activeElement !== idlePassInput) idlePassInput.focus();
+        } else {
+          releaseIdle();
+        }
+        return;
+      }
+      lastActivityTs = Date.now();
+    }
+
+    ['mousemove', 'mousedown', 'click', 'keydown', 'touchstart', 'scroll', 'wheel'].forEach((evt) => {
+      window.addEventListener(evt, registerUserActivity, { passive: true });
+    });
+
+    function releaseIdle() {
+      idleTriggered = false;
+      idleOverlay.classList.remove('open');
+      idlePassWrap.style.display = 'none';
+      idlePassInput.value = '';
+      lastActivityTs = Date.now();
+      if (wasPlayingBeforeIdle) {
+        audioPlayer.play().catch(() => {});
+        wasPlayingBeforeIdle = false;
+      }
+    }
+
+    function triggerIdle() {
+      idleTriggered = true;
+      wasPlayingBeforeIdle = !audioPlayer.paused;
+      if (!audioPlayer.paused) audioPlayer.pause();
+      nowPlayingStatus.textContent = 'Энергосбережение';
+      idleOverlay.classList.add('open');
+      idlePassWrap.style.display = 'none';
+    }
+
+    idlePassInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        if (idlePassInput.value === energySettings.password) {
+          releaseIdle();
+          showToast('Энергосбережение снято, музыка продолжается');
+        } else {
+          idlePassInput.value = '';
+          showToast('Неверный пароль');
+        }
+      }
+    });
+
+    // Обратный отсчёт бездействия: считаем только когда музыка играет
+    // и вкладка плеера активна (пользователь именно в музыке, а не в других вкладках)
+    setInterval(() => {
+      if (idleTriggered) return;
+      if (!energySettings.enabled) return;
+      if (document.hidden || audioPlayer.paused) {
+        lastActivityTs = Date.now();
+        return;
+      }
+      const limitMs = Math.max(1, energySettings.minutes) * 60000;
+      if (Date.now() - lastActivityTs >= limitMs) triggerIdle();
+    }, 1000);
+
+    // --- Настройки энергосбережения ---
+    const settingsModal = document.getElementById('settingsModal');
+    document.getElementById('openSettingsBtn').onclick = () => {
+      document.getElementById('energyEnabledInput').checked = energySettings.enabled;
+      document.getElementById('energyMinutesInput').value = energySettings.minutes;
+      document.getElementById('energyPasswordInput').value = '';
+      document.getElementById('energyPasswordState').textContent = energySettings.password
+        ? 'пароль установлен'
+        : 'пароль не установлен';
+      settingsModal.classList.add('open');
+    };
+
+    document.getElementById('closeSettingsBtn').onclick = () => settingsModal.classList.remove('open');
+
+    document.getElementById('saveSettingsBtn').onclick = () => {
+      energySettings.enabled = document.getElementById('energyEnabledInput').checked;
+      const mins = parseInt(document.getElementById('energyMinutesInput').value, 10);
+      energySettings.minutes = Math.max(1, isNaN(mins) ? 30 : mins);
+      localStorage.setItem('535_energy_enabled', String(energySettings.enabled));
+      localStorage.setItem('535_energy_minutes', String(energySettings.minutes));
+      settingsModal.classList.remove('open');
+      showToast(`Энергосбережение: ${energySettings.enabled ? 'вкл.' : 'выкл.'} • через ${energySettings.minutes} мин`);
+    };
+
+    document.getElementById('setEnergyPasswordBtn').onclick = () => {
+      const val = document.getElementById('energyPasswordInput').value.trim();
+      if (!val) {
+        showToast('Введите пароль или снимите его кнопкой ниже');
+        return;
+      }
+      energySettings.password = val;
+      localStorage.setItem('535_energy_password', val);
+      document.getElementById('energyPasswordInput').value = '';
+      document.getElementById('energyPasswordState').textContent = 'пароль установлен';
+      showToast('Пароль разблокировки установлен');
+    };
+
+    document.getElementById('removeEnergyPasswordBtn').onclick = () => {
+      energySettings.password = '';
+      localStorage.removeItem('535_energy_password');
+      document.getElementById('energyPasswordState').textContent = 'пароль не установлен';
+      showToast('Пароль разблокировки снят');
+    };
+
+    /* ======================== 7. DRAG & DROP И СТАРТ ======================== */
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => {
+      handleFilesUpload(e.target.files);
+      fileInput.value = '';
+    };
+
+    ['dragenter', 'dragover'].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+      window.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+      });
+    });
+
+    window.addEventListener('drop', (e) => {
+      if (e.dataTransfer && e.dataTransfer.files.length) {
+        handleFilesUpload(e.dataTransfer.files);
+      }
+    });
+
+    (async function bootstrap() {
+      renderAll();
+      try {
+        await openDatabase();
+        await hydrateUrlsFromCache();
+      } catch (err) {
+        console.error('Ошибка открытия IndexedDB:', err);
+        showToast('IndexedDB недоступна в этом режиме браузера');
+      }
+    })();
+  </script>
+</body>
+</html>
